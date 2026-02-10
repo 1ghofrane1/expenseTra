@@ -1,0 +1,19 @@
+# ── Frontend Service (NodePort) ──
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-frontend
+  labels:
+    app: expense-tracker
+    component: frontend
+spec:
+  type: {{ .Values.frontend.service.type }}
+  ports:
+    - port: {{ .Values.frontend.service.port }}
+      targetPort: 80
+      nodePort: {{ .Values.frontend.service.nodePort }}
+      protocol: TCP
+      name: http
+  selector:
+    app: expense-tracker
+    component: frontend

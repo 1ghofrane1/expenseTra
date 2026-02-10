@@ -1,0 +1,83 @@
+# ══════════════════════════════════════════════
+# Expense Tracker – Helm Values
+# Edit these values to match your environment.
+# ══════════════════════════════════════════════
+
+# ── Backend ──
+backend:
+  replicaCount: 1
+  image:
+    repository: DOCKERHUB_USERNAME/expense-tracker-backend  # Replace with your Docker Hub username
+    tag: latest
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 3001
+  env:
+    DB_HOST: expense-tracker-postgres      # Kubernetes service name for Postgres
+    DB_PORT: "5432"
+    DB_USER: expense_user
+    DB_PASSWORD: expense_pass
+    DB_NAME: expense_db
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
+
+# ── Frontend ──
+frontend:
+  replicaCount: 1
+  image:
+    repository: DOCKERHUB_USERNAME/expense-tracker-frontend  # Replace with your Docker Hub username
+    tag: latest
+    pullPolicy: IfNotPresent
+  service:
+    type: NodePort
+    port: 80
+    nodePort: 30080     # Access the app at http://<NodeIP>:30080
+  # The API URL the frontend was built with (baked into the Docker image)
+  apiBaseUrl: http://localhost:3001
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 100m
+      memory: 128Mi
+
+# ── PostgreSQL ──
+postgres:
+  enabled: true         # Set to false if using an external database
+  image:
+    repository: postgres
+    tag: "16-alpine"
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 5432
+  env:
+    POSTGRES_USER: expense_user
+    POSTGRES_PASSWORD: expense_pass
+    POSTGRES_DB: expense_db
+  storage:
+    size: 1Gi
+    storageClassName: ""   # Use default storage class, or specify one
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
+
+# ── Prometheus ServiceMonitor ──
+serviceMonitor:
+  enabled: true
+  interval: 15s
+  # These labels must match the Prometheus Operator's serviceMonitorSelector.
+  # The default kube-prometheus-stack uses release: prometheus.
+  labels:
+    release: prometheus
